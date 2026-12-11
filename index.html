@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>SensNia Deployment Dashboard</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+</head>
+<body>
+  <!-- CONFIDENTIAL - INTERNAL R&D USE ONLY. No URL, token or data is stored in this code. -->
+  <div id="app" class="app">
+    <aside class="sidebar panel">
+      <div class="brand">
+        <img src="assets/logo.png" alt="Accubits Invent logo">
+        <div>
+          <div class="brand-title">SensNia Deployment Dashboard</div>
+          <div class="brand-sub">Google Sheet Push (GSP) test | <span id="app-version"></span></div>
+        </div>
+      </div>
+      <div id="summary" class="summary">Fleet summary: waiting for data</div>
+      <div class="section-label">DEVICES</div>
+      <div id="dev-list" class="dev-list" role="listbox" aria-label="Devices"></div>
+      <div class="sidebar-hint">Click a device to show its data</div>
+    </aside>
+
+    <main class="main">
+      <div id="print-head" class="print-only"></div>
+      <header class="head">
+        <h1 id="head-name">-</h1>
+        <span id="head-pill" class="pill muted">NO DATA</span>
+        <span id="head-note" class="head-note"></span>
+        <span class="grow"></span>
+        <button id="loc-btn" class="btn">Set location</button>
+        <button id="settings-btn" class="btn icon" title="Connection settings" aria-label="Connection settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+        </button>
+        <button id="theme-btn" class="btn icon" aria-label="Switch theme"></button>
+      </header>
+
+      <section class="controls panel" aria-label="Plot controls">
+        <label class="field">View
+          <select id="window-sel"></select>
+        </label>
+        <label class="field">Y axis
+          <select id="ymode-sel">
+            <option value="raw">Raw R (kOhm)</option>
+            <option value="dr">dR/R0 (%)</option>
+          </select>
+        </label>
+        <label class="chip" style="--c: var(--title)" title="Fit the value axes to the data in view after every zoom or pan. Turn off to zoom Y freely.">
+          <input type="checkbox" id="autoy" checked><span>Auto Y</span>
+        </label>
+        <span class="sep"></span>
+        <div id="ch-boxes" class="chips"></div>
+        <label class="chip" style="--c: var(--T)"><input type="checkbox" id="show-t" checked><span>Temp</span></label>
+        <label class="chip" style="--c: var(--RH)"><input type="checkbox" id="show-rh" checked><span>Humidity</span></label>
+        <span class="grow"></span>
+        <button id="rec-btn" class="btn primary" title="Record new rows of the ticked channels to a CSV file">Start Recording CSV</button>
+        <button id="auto-btn" class="btn" title="Back to the whole view window, following live data.&#10;Mouse on the plot: wheel zooms, drag zooms a box, double-click resets.">Auto view</button>
+        <div class="menu-wrap">
+          <button id="export-btn" class="btn" aria-haspopup="true">Export <span class="caret"></span></button>
+          <div id="export-menu" class="menu" hidden>
+            <button data-export="report">Device report (print or save as PDF)</button>
+            <button data-export="log">Device data log (CSV)</button>
+            <button data-export="boots">Device boot history (CSV)</button>
+            <hr>
+            <button data-export="fleet">All devices summary (CSV)</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="cards" class="cards" aria-label="Device panel"></section>
+
+      <section class="plot-panel panel">
+        <div id="plot" class="plot"></div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <span id="status">Connecting...</span>
+      <span class="conf">CONFIDENTIAL - INTERNAL R&amp;D USE ONLY | Accubits Invent Pvt. Ltd.</span>
+    </footer>
+  </div>
+
+  <!-- startup card: shown over a blurred dashboard until the first data is in -->
+  <div id="loading" class="overlay">
+    <div class="card loading-card">
+      <div class="loading-title">SensNia Deployment Dashboard <span class="ver"></span></div>
+      <svg class="spinner" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="ring r1 base" cx="50" cy="50" r="44"/>
+        <circle class="ring r2 base" cx="50" cy="50" r="33"/>
+        <circle class="ring r3 base" cx="50" cy="50" r="22"/>
+        <circle class="ring r1 arc" cx="50" cy="50" r="44"/>
+        <circle class="ring r2 arc" cx="50" cy="50" r="33"/>
+        <circle class="ring r3 arc" cx="50" cy="50" r="22"/>
+      </svg>
+      <div id="loading-state" class="loading-state">Fetching data...</div>
+      <div id="loading-log" class="loading-log" aria-live="polite"></div>
+      <div class="loading-btns">
+        <button id="retry-btn" class="btn" hidden>Retry now</button>
+        <button id="skip-btn" class="btn">Continue without waiting</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- connection settings: kept in this browser only -->
+  <div id="settings" class="overlay" hidden>
+    <form id="settings-form" class="card modal">
+      <h2>Connection settings</h2>
+      <p class="muted-text">The web app URL and the read token are kept in this browser only. They are not part of this page's code.</p>
+      <button type="button" id="set-import" class="btn">Load from settings file (.gsp_viewer.json)</button>
+      <input type="file" id="set-file" accept=".json,application/json" hidden>
+      <label>Web app URL (ends in /exec)
+        <input id="set-url" type="url" required placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </label>
+      <label>Read token
+        <input id="set-token" type="password" required autocomplete="off">
+      </label>
+      <label>Default device
+        <input id="set-serial" type="text" value="SNA-TEST01" pattern="[A-Z0-9-]{4,20}">
+      </label>
+      <label class="inline"><input id="set-remember" type="checkbox" checked> Remember on this computer (otherwise until the tab is closed)</label>
+      <div class="modal-btns">
+        <button type="button" id="set-forget" class="btn">Forget</button>
+        <button type="button" id="set-cancel" class="btn">Cancel</button>
+        <button type="submit" class="btn primary">Save and connect</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- location -->
+  <div id="loc-dlg" class="overlay" hidden>
+    <form id="loc-form" class="card modal">
+      <h2>Location of <span id="loc-serial"></span></h2>
+      <label>Location (kept in this browser)
+        <input id="loc-input" type="text" maxlength="60" autocomplete="off">
+      </label>
+      <div class="modal-btns">
+        <button type="button" id="loc-cancel" class="btn">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
